@@ -6,6 +6,7 @@
 #  builds on:
 #       - listings-api          (Spring Boot API)      host 8080
 #       - listings-postgres     (Postgres for the API) host 5435
+#       - adminer               (database UI)          host 8082
 #
 #  The follow-up TPs (Keycloak, Monitoring) attach to this SAME network
 #  (see ../keycloak/docker-compose.yml and ../monitoring/docker-compose.yml)
@@ -109,6 +110,24 @@ services:
       timeout: 5s
       retries: 10
       start_period: 40s
+
+  # ------------------------------------------------------------------
+  #  Adminer — database UI in the browser, for the Verify checks that read
+  #  the tables (exercise.md). http://localhost:8082, system PostgreSQL,
+  #  server listings-postgres, user / password / database: listings.
+  # ------------------------------------------------------------------
+  adminer:
+    image: adminer:6.3.1
+    container_name: listings-adminer
+    restart: unless-stopped
+    depends_on:
+      listings-postgres:
+        condition: service_healthy
+    environment:
+      ADMINER_DEFAULT_SERVER: listings-postgres
+    ports:
+      - "8082:8080"     # host:internal
+    networks: [middleware]
 
 # ------------------------------------------------------------------
 #  OPTIONAL FOLLOW-UP SERVICES (enable ONE at a time, never both)
