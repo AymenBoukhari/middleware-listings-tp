@@ -87,7 +87,7 @@ export, no command to copy.
      test must be green. A red test names what is wrong.
 
   One folder per step. The bonus folders end with `(bonus)`; the folder
-  `Step 7 - Geolocation timeout` needs the slow geocoder of
+  `Step 7 - Geolocation timeout (bonus, needs slow-geo)` needs the slow geocoder of
   [`docs/verification.md`](docs/verification.md) §3. Earlier folders keep
   passing after later steps: run them again to catch a regression.
 
