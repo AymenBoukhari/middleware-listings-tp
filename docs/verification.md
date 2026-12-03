@@ -37,7 +37,7 @@ the rows created before the migration have `NULL` in the 7 new columns.
 
 ## 3) Step 7 (bonus) — a geocoder that never answers
 
-The folder `Step 7 - Geolocation timeout` needs a server that accepts the
+The folder `Step 7 - Geolocation timeout (bonus, needs slow-geo)` needs a server that accepts the
 connection and never answers, so that the **read timeout** ends the call (a
 non-routable address often fails at once and proves nothing about timeouts).
 

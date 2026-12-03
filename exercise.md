@@ -1108,8 +1108,7 @@ deprecation headers tell V1 clients, in a machine-readable way, when V1 ends.
 
 ### Verify
 
-- [ ] Bruno, folder `Step 6a - Versioning`: every test is green
-- [ ] `?version=V99` → **400**, `Content-Type: application/problem+json`, `availableVersions` next to `title`, `status`, `detail`
+- [ ] Bruno, folder `Step 6a - Versioning`: every test is green (`Unknown version - 400`: `?version=V99` → **400**, a problem detail with `availableVersions`)
 
 <details>
 <summary><strong>If you are stuck</strong></summary>
@@ -1305,7 +1304,7 @@ flowchart TD
 
 - [ ] `grep -n "Timeout" src/main/java/com/app/listings/infrastructure/geo/*.java` → connect and read timeouts set from the property
 - [ ] Bruno, folder `Step 7 - Geolocation (bonus)`: every test is green (real Nominatim)
-- [ ] With the slow geocoder of [`docs/verification.md` §3](docs/verification.md): Bruno, folder `Step 7 - Geolocation timeout`, every test is green (status code 200 in less than 4 s, no coordinates), and one WARN with `Read timed out` in the logs
+- [ ] With the slow geocoder of [`docs/verification.md` §3](docs/verification.md): Bruno, folder `Step 7 - Geolocation timeout (bonus, needs slow-geo)`, every test is green (status code 200 in less than 4 s, no coordinates), and one WARN with `Read timed out` in the logs
 
 <details>
 <summary><strong>If you are stuck</strong></summary>
