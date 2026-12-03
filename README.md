@@ -68,6 +68,56 @@ mvn -version                        # expect 3.9+
 - **VS Code** — "Extension Pack for Java"; point `java.jdt.ls.java.home` to a
   JDK 27.
 
+### Verification tools (Bruno and Adminer)
+
+The `Verify` boxes of [`exercise.md`](exercise.md) run requests from a
+**Bruno** collection and read the tables in **Adminer**. No shell variable to
+export, no command to copy.
+
+- **Bruno** (HTTP requests with their tests), either:
+  - **VS Code**: install the extension "Bruno" (`bruno-api-client.bruno`);
+  - **IntelliJ IDEA** or any other editor: install the Bruno desktop app
+    (<https://www.usebruno.com/downloads>), free, no account.
+
+  Then:
+  1. open the collection: the folder `bruno/` of this project;
+  2. select the environment `local` (top right);
+  3. run the folder `Setup - accounts` once per fresh database;
+  4. run the folder named in the `Verify` box (right click → *Run*): every
+     test must be green. A red test names what is wrong.
+
+  One folder per step. The bonus folders end with `(bonus)`; the folder
+  `Step 7 - Geolocation timeout` needs the slow geocoder of
+  [`docs/verification.md`](docs/verification.md) §3. Earlier folders keep
+  passing after later steps: run them again to catch a regression.
+
+  If every request answers 401, step 3 was skipped. If Bruno complains
+  about `{{baseUrl}}`, step 2 was skipped.
+- **Adminer** (database in the browser) starts with the stack. Open
+  <http://localhost:8082/?pgsql=listings-postgres&username=listings&db=listings>:
+  the login form is then filled in, type only the password. The credentials
+  are those of the PostgreSQL database (`docker-compose.yml`); Adminer has no
+  account of its own:
+
+  | Field | Value |
+  |---|---|
+  | System | PostgreSQL |
+  | Server | `listings-postgres` |
+  | Username | `listings` |
+  | Password | `listings` |
+  | Database | `listings` |
+
+  The server is `listings-postgres`, not `localhost`: Adminer runs in its own
+  container and reaches the database by its name on the `middleware`
+  network. *Show structure* lists the columns of a table, *Select data* its
+  rows. If the login form comes back without an error, delete the cookies of
+  `localhost:8082` (left over from another Adminer version).
+- **Swagger UI** (explore the API you wrote, nothing to install):
+  <http://localhost:8080/swagger-ui.html>. Click **Authorize**, type
+  `alice@test.org` / `secret123`, then *Try it out* on any endpoint. It shows
+  what **your** code exposes, not what the exercise asks: it does not replace
+  the Bruno tests.
+
 ### Reading the diagrams
 
 The diagrams of [`exercise.md`](exercise.md) (and of the TP2 statements) are
@@ -124,6 +174,8 @@ The app reads `jdbc:postgresql://localhost:5435/listings` (user / password
 | <http://localhost:8080/v3/api-docs> | OpenAPI document (JSON); after Step 6b, use the groups `/v3/api-docs/listings-v1` and `/v3/api-docs/listings-v2` |
 | <http://localhost:8080/swagger-ui.html> | Swagger UI |
 | `localhost:5435` | PostgreSQL (db / user / password `listings`) |
+| <http://localhost:8082/?pgsql=listings-postgres&username=listings&db=listings> | Adminer, the database in the browser (password `listings`) |
+| <http://localhost:8080/actuator/liquibase> | the Liquibase changeSets applied to the database |
 
 On day 1 the business endpoints (`/auth/*`, `/listings*`) exist but return
 **500** with a `Not implemented yet` message, or **401** without credentials.
@@ -178,6 +230,7 @@ springboot/
 │   │   └── ListingServiceImpl.java    # to implement
 │   ├── config/
 │   │   ├── ApiVersioningConfig.java   # to implement (Step 6)
+│   │   ├── OpenApiSecurityConfig.java # provided: HTTP Basic in Swagger UI ("Authorize")
 │   │   └── SecurityConfig.java        # provided: BCrypt, UserDetailsService, Basic chain; tightened in Step 3
 │   ├── domain/
 │   │   ├── Category.java              # enum, 9 values
@@ -191,7 +244,7 @@ springboot/
 │   │       ├── UserRepository.java    # provided
 │   │       └── ListingRepository.java # to complete
 │   └── web/
-│       ├── advice/GlobalExceptionHandler.java     # provided: 409, 422, 500; extended in every step
+│       ├── advice/GlobalExceptionHandler.java     # provided: problem details, Spring MVC 4xx, 409, 422, 500
 │       ├── controller/
 │       │   ├── AuthController.java    # stubs, wired in Step 1
 │       │   └── ListingController.java # stubs, Steps 2-3, 6, 9

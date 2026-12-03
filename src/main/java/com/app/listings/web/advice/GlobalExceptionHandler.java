@@ -1,83 +1,63 @@
 package com.app.listings.web.advice;
 
 import com.app.listings.domain.exception.EmailAlreadyExistsException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Global exception handler. PROVIDED for: 422 (validation), 409 (duplicate
- * email), 404 (unknown path), 405 (unsupported method) and 500 (generic).
+ * Global exception handler. Every error is an RFC 9457 {@link ProblemDetail}
+ * ({@code application/problem+json}: type, title, status, detail, instance),
+ * see exercise.md, Conventions.
  *
- * To be extended with the rest of exercise.md, Appendix C (400 unknown
- * version, 403 owner check, 404 unknown or hidden listing, 415 / 406
- * content negotiation, ...).
+ * PROVIDED:
+ * <ul>
+ *   <li>inherited from {@link ResponseEntityExceptionHandler}: the Spring MVC
+ *       exceptions (400 unreadable body, type mismatch, missing or invalid
+ *       parameter, unknown API version; 404 unknown path; 405; 406; 415);</li>
+ *   <li>422: bean validation of a request body, with a {@code fields} map;</li>
+ *   <li>409: {@link EmailAlreadyExistsException};</li>
+ *   <li>500: catch-all for any other exception.</li>
+ * </ul>
  *
- * Keep the error-response format defined in exercise.md, Conventions (JSON:
- * timestamp, status, error, message, optional fields map).
+ * To be extended with the exceptions of your own code (exercise.md,
+ * Appendix C): a domain exception needs its own handler here, otherwise it
+ * reaches the catch-all and returns 500.
  */
-@ControllerAdvice
-public class GlobalExceptionHandler {
+@RestControllerAdvice
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("timestamp", Instant.now().toString());
-        body.put("status", HttpStatus.UNPROCESSABLE_ENTITY.value());
-        body.put("error", "Validation failed");
-        body.put("message", "Invalid request content");
+    /** 422 instead of Spring's default 400, plus one entry per invalid field. */
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex, HttpHeaders headers,
+            HttpStatusCode status, WebRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.UNPROCESSABLE_ENTITY, "Invalid request content");
         Map<String, String> fields = new LinkedHashMap<>();
         ex.getBindingResult().getFieldErrors().forEach(fe ->
                 fields.put(fe.getField(), fe.getDefaultMessage()));
-        body.put("fields", fields);
-        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(body);
+        problem.setProperty("fields", fields);
+        return handleExceptionInternal(ex, problem, headers, HttpStatus.UNPROCESSABLE_ENTITY, request);
     }
 
     @ExceptionHandler(EmailAlreadyExistsException.class)
-    public ResponseEntity<Map<String, Object>> handleEmailTaken(EmailAlreadyExistsException ex) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("timestamp", Instant.now().toString());
-        body.put("status", HttpStatus.CONFLICT.value());
-        body.put("error", "Conflict");
-        body.put("message", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
-    }
-
-    @ExceptionHandler(NoResourceFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleNoResource(NoResourceFoundException ex) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("timestamp", Instant.now().toString());
-        body.put("status", HttpStatus.NOT_FOUND.value());
-        body.put("error", "Not Found");
-        body.put("message", "No endpoint " + ex.getHttpMethod() + " /" + ex.getResourcePath());
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
-    }
-
-    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-    public ResponseEntity<Map<String, Object>> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("timestamp", Instant.now().toString());
-        body.put("status", HttpStatus.METHOD_NOT_ALLOWED.value());
-        body.put("error", "Method Not Allowed");
-        body.put("message", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(body);
+    public ProblemDetail handleEmailTaken(EmailAlreadyExistsException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, Object>> handleGeneric(Exception ex) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("timestamp", Instant.now().toString());
-        body.put("status", HttpStatus.INTERNAL_SERVER_ERROR.value());
-        body.put("error", "Internal server error");
-        body.put("message", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
+    public ProblemDetail handleGeneric(Exception ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage());
     }
 }
