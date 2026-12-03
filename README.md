@@ -295,12 +295,13 @@ The table is `app_user`, not `user`: `user` is a reserved word in PostgreSQL.
 
 Inspect the database:
 
-```bash
-docker compose exec listings-postgres psql -U listings -d listings -c '\dt'
-docker compose exec listings-postgres psql -U listings -d listings -c '\d listing'
-docker compose exec listings-postgres psql -U listings -d listings \
-  -c 'SELECT orderexecuted, id, filename FROM databasechangelog ORDER BY orderexecuted'
-```
+- **Adminer**
+  (<http://localhost:8082/?pgsql=listings-postgres&username=listings&db=listings>,
+  see "Verification tools"): the tables of the schema `public`;
+  *Show structure* on `listing` lists its columns, *Select data* its rows.
+- **The applied changeSets**: <http://localhost:8080/actuator/liquibase>
+  (id, file, order of execution), or the table `databasechangelog` in
+  Adminer.
 
 ---
 

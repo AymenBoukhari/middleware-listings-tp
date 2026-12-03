@@ -800,8 +800,9 @@ flowchart LR
    → Basic resends the credentials on every request; a session only adds
    server state and a `JSESSIONID` cookie nobody uses.
 
-> **Checkpoint** — `curl -i $API/listings` without `-u` → status code
-> **200**, no `Set-Cookie` header.
+> **Checkpoint** — in Bruno, folder `Step 3 - Access rules`, send
+> `Anonymous reads the list - 200` (no credentials → status code **200**)
+> and `No session cookie` (no `Set-Cookie` header).
 
 **B. What this caller may do on this listing (service)**
 
