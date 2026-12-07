@@ -31,11 +31,18 @@ public class ListingController {
         this.userService = userService;
     }
 
+    /** Anonymous caller (no credentials) -> null. */
+    private Long callerId(Authentication authentication) {
+        if (authentication == null) {
+            return null;
+        }
+        return userService.findByEmail(authentication.getName()).getId();
+    }
+
     @PostMapping
     public ResponseEntity<ListingResponseDto> create(@Valid @RequestBody ListingRequestDto request,
                                                      Authentication authentication) {
-        Long callerId = userService.findByEmail(authentication.getName()).getId();
-        Listing created = listingService.create(callerId, request);
+        Listing created = listingService.create(callerId(authentication), request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequestUri()
                 .path("/{id}")
                 .buildAndExpand(created.getId())
@@ -46,28 +53,28 @@ public class ListingController {
     @GetMapping
     public Page<ListingResponseDto> list(@RequestParam(required = false) Category category,
                                          @RequestParam(required = false) BigDecimal maxPrice,
-                                         @PageableDefault(size = 20) Pageable pageable) {
-        return listingService.list(category, maxPrice, pageable)
+                                         @PageableDefault(size = 20) Pageable pageable,
+                                         Authentication authentication) {
+        return listingService.list(category, maxPrice, callerId(authentication), pageable)
                 .map(ListingResponseDto::from);
     }
 
     @GetMapping("/{id}")
-    public ListingResponseDto get(@PathVariable Long id) {
-        return ListingResponseDto.from(listingService.findById(id, null));
+    public ListingResponseDto get(@PathVariable Long id, Authentication authentication) {
+        return ListingResponseDto.from(listingService.findById(id, callerId(authentication)));
     }
 
     @PutMapping("/{id}")
     public ListingResponseDto update(@PathVariable Long id,
                                      @Valid @RequestBody ListingRequestDto request,
                                      Authentication authentication) {
-        Long callerId = userService.findByEmail(authentication.getName()).getId();
-        return ListingResponseDto.from(listingService.update(id, callerId, request));
+        return ListingResponseDto.from(
+                listingService.update(id, callerId(authentication), request));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id, Authentication authentication) {
-        Long callerId = userService.findByEmail(authentication.getName()).getId();
-        listingService.delete(id, callerId);
+        listingService.delete(id, callerId(authentication));
     }
 }
