@@ -47,6 +47,29 @@ public class Listing {
     @JoinColumn(name = "user_id", nullable = false)
     private User owner;
 
+    // ---- V2 fields (nullable) ----
+
+    @Column
+    private Boolean negotiable;
+
+    @Column(name = "street_address", length = 255)
+    private String streetAddress;
+
+    @Column(length = 100)
+    private String city;
+
+    @Column(name = "postal_code", length = 20)
+    private String postalCode;
+
+    @Column(length = 100)
+    private String country;
+
+    @Column
+    private Double latitude;
+
+    @Column
+    private Double longitude;
+
     protected Listing() {
     }
 
@@ -62,6 +85,13 @@ public class Listing {
     public Instant getCreationDate() { return creationDate; }
     public boolean isActive() { return active; }
     public User getOwner() { return owner; }
+    public Boolean getNegotiable() { return negotiable; }
+    public String getStreetAddress() { return streetAddress; }
+    public String getCity() { return city; }
+    public String getPostalCode() { return postalCode; }
+    public String getCountry() { return country; }
+    public Double getLatitude() { return latitude; }
+    public Double getLongitude() { return longitude; }
 
     public Listing withTitle(String title) { this.title = title; return this; }
     public Listing withDescription(String description) { this.description = description; return this; }
@@ -70,4 +100,11 @@ public class Listing {
     public Listing withCreationDate(Instant creationDate) { this.creationDate = creationDate; return this; }
     public Listing withActive(boolean active) { this.active = active; return this; }
     public Listing withOwner(User owner) { this.owner = owner; return this; }
+    public Listing withNegotiable(Boolean negotiable) { this.negotiable = negotiable; return this; }
+    public Listing withStreetAddress(String streetAddress) { this.streetAddress = streetAddress; return this; }
+    public Listing withCity(String city) { this.city = city; return this; }
+    public Listing withPostalCode(String postalCode) { this.postalCode = postalCode; return this; }
+    public Listing withCountry(String country) { this.country = country; return this; }
+    public Listing withLatitude(Double latitude) { this.latitude = latitude; return this; }
+    public Listing withLongitude(Double longitude) { this.longitude = longitude; return this; }
 }
