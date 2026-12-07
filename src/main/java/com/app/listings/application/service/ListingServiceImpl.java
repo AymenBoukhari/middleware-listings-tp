@@ -1,12 +1,16 @@
 package com.app.listings.application.service;
 
+import com.app.listings.domain.Category;
 import com.app.listings.domain.entity.Listing;
 import com.app.listings.domain.exception.ResourceNotFoundException;
 import com.app.listings.domain.repository.ListingRepository;
 import com.app.listings.domain.repository.UserRepository;
 import com.app.listings.web.dto.ListingRequestDto;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
@@ -39,6 +43,11 @@ public class ListingServiceImpl implements ListingService {
         return listingRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Listing with id " + id + " not found"));
+    }
+
+    @Override
+    public Page<Listing> list(Category category, BigDecimal maxPrice, Pageable pageable) {
+        return listingRepository.search(category, maxPrice, pageable);
     }
 
     @Override

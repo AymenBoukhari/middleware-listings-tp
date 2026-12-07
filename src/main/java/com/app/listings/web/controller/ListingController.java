@@ -2,17 +2,22 @@ package com.app.listings.web.controller;
 
 import com.app.listings.application.service.ListingService;
 import com.app.listings.application.service.UserService;
+import com.app.listings.domain.Category;
 import com.app.listings.domain.entity.Listing;
 import com.app.listings.web.dto.ListingRequestDto;
 import com.app.listings.web.dto.ListingResponseDto;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
-import org.springframework.http.HttpStatus;
+
+import java.math.BigDecimal;
 import java.net.URI;
-import java.util.List;
 
 @RestController
 @RequestMapping("/listings")
@@ -39,8 +44,11 @@ public class ListingController {
     }
 
     @GetMapping
-    public List<ListingResponseDto> list() {
-        throw new UnsupportedOperationException("Not implemented yet");
+    public Page<ListingResponseDto> list(@RequestParam(required = false) Category category,
+                                         @RequestParam(required = false) BigDecimal maxPrice,
+                                         @PageableDefault(size = 20) Pageable pageable) {
+        return listingService.list(category, maxPrice, pageable)
+                .map(ListingResponseDto::from);
     }
 
     @GetMapping("/{id}")
