@@ -366,3 +366,95 @@ Then rebuild (`docker compose up -d --build listings-api`).
 > carried by the JPA relation (`@ManyToOne owner`). You may add a database
 > foreign key in your `v1.0.2-listing.yaml` changeSet. Keep every migration
 > additive.
+
+
+
+---
+
+# Listings API: what was built
+
+## How to run
+
+```bash
+docker compose up -d --build
+docker compose ps                                 # wait for listings-api (healthy)
+curl http://localhost:8080/actuator/health        # {"status":"UP"}
+```
+
+- Swagger UI: <http://localhost:8080/swagger-ui.html> (two definitions: `listings-v1`, `listings-v2`)
+- Adminer: <http://localhost:8082/?pgsql=listings-postgres&username=listings&db=listings> (password `listings`)
+- Tests: Bruno collection in `bruno/` (environment `local`)
+
+## Endpoints
+
+Authentication is HTTP Basic (email + password). Reads are public.
+
+| Method | Path | Access | Success |
+|---|---|---|---|
+| POST | `/auth/register` | public | 201 |
+| GET | `/auth/me` | authenticated | 200 |
+| POST | `/listings` | SELLER | 201 + `Location` |
+| GET | `/listings` | public | 200 (page) |
+| GET | `/listings/{id}` | public | 200 |
+| PUT | `/listings/{id}` | owner | 200 |
+| DELETE | `/listings/{id}` | owner | 204 |
+
+```bash
+# Register
+curl -X POST http://localhost:8080/auth/register -H "Content-Type: application/json" \
+  -d '{"email":"alice@test.org","username":"alice","password":"secret123"}'
+
+# Create a listing
+curl -u alice@test.org:secret123 -X POST http://localhost:8080/listings \
+  -H "Content-Type: application/json" \
+  -d '{"title":"City bike","description":"Good condition","price":350.00,"category":"SPORTS"}'
+
+# Read, update, delete
+curl http://localhost:8080/listings/1
+curl -u alice@test.org:secret123 -X PUT http://localhost:8080/listings/1 \
+  -H "Content-Type: application/json" -d '{"title":"City bike","price":280.00,"category":"SPORTS"}'
+curl -u alice@test.org:secret123 -X DELETE http://localhost:8080/listings/1
+
+# Search: filters and pagination
+curl "http://localhost:8080/listings?category=SPORTS&maxPrice=400&page=0&size=10"
+```
+
+Errors use `application/problem+json`: 400 unreadable request, 401 not authenticated,
+403 not the owner, 404 unknown or hidden listing, 409 email already used, 422 invalid field.
+
+## Versioning
+
+The version is read from the query parameter `?version=`. Without it, V1 applies.
+
+```bash
+curl -i http://localhost:8080/listings/1                 # V1 (default): Deprecation and Sunset headers
+curl -i "http://localhost:8080/listings/1?version=V2"    # V2: adds negotiable (and the private fields for the owner)
+curl -i "http://localhost:8080/listings/1?version=V99"   # 400 with availableVersions
+```
+
+V2 shows `negotiable` to everyone; `active`, `streetAddress`, `city`, `postalCode`, `country`,
+`latitude`, `longitude` only to the owner. A V1 `PUT` never touches the V2 columns.
+OpenAPI documents: `/v3/api-docs/listings-v1` and `/v3/api-docs/listings-v2`.
+
+## Metrics
+
+The counter `listings.creations` is registered at startup and increases by 1 on every
+successful creation (V1 or V2).
+
+```bash
+curl http://localhost:8080/actuator/metrics/listings.creations
+```
+
+## Technical choices
+
+- **Layered architecture** (controller, service, repository): each layer has one role; HTTP stays in the controller.
+- **DTOs, never entities, in the API**: no leaked fields, and V1 and V2 can differ without changing the rules.
+- **Liquibase, additive migrations only**: `ddl-auto: none`; an applied changeSet is never edited.
+- **Nullable V2 columns**: existing rows have no value for them, a `NOT NULL` column would break the migration.
+- **`BigDecimal` for the price**: exact decimals, unlike `double`.
+- **Domain exceptions translated once** in `GlobalExceptionHandler` (RFC 9457 `ProblemDetail`).
+- **401 in the security chain, 403 in the service**: only the service knows who owns a listing.
+- **Hidden listings answer 404, not 403**: a 403 would reveal that the listing exists.
+- **Native Spring API versioning**: default version V1 so existing clients keep their contract.
+- **Server-side pagination and filtering** (`Pageable` + JPQL): the database returns only one page.
+- **Counter registered in the constructor**: the metric exists, at 0, from startup.
