@@ -47,6 +47,8 @@ public class Listing {
     @JoinColumn(name = "user_id", nullable = false)
     private User owner;
 
+    @Column(name = "user_id", insertable = false, updatable = false)
+    private Long ownerId;
     // ---- V2 fields (nullable) ----
 
     @Column
@@ -85,6 +87,7 @@ public class Listing {
     public Instant getCreationDate() { return creationDate; }
     public boolean isActive() { return active; }
     public User getOwner() { return owner; }
+    public Long getOwnerId() { return ownerId; }
     public Boolean getNegotiable() { return negotiable; }
     public String getStreetAddress() { return streetAddress; }
     public String getCity() { return city; }
