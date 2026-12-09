@@ -139,7 +139,7 @@ the second one fail to start.
 ### Mode 1 — Docker Compose
 
 ```bash
-cd springboot/
+cd middleware-listings-tp/
 docker compose up -d --build         # build the image, start API + PostgreSQL
 docker compose ps                    # wait for "healthy" on both
 curl -fsS http://localhost:8080/actuator/health
@@ -154,7 +154,7 @@ curl -fsS http://localhost:8080/actuator/health
 ### Mode 2 — Maven on the host
 
 ```bash
-cd springboot/
+cd middleware-listings-tp/
 docker compose up -d listings-postgres       # only the database
 mvn spring-boot:run
 curl -fsS http://localhost:8080/actuator/health
@@ -210,7 +210,7 @@ In the container variant, `target/` is created by root; delete it with
 ## Tree
 
 ```
-springboot/
+middleware-listings-tp/
 ├── README.md                          # this file: install / run / build
 ├── exercise.md                        # the statement (Steps 1-10)
 ├── docs/verification.md               # copy-pasteable checks, one section per step

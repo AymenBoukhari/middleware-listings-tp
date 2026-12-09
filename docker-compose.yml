@@ -9,7 +9,7 @@
 #       - adminer               (database UI)          host 8082
 #
 #  The follow-up TPs (Keycloak, Monitoring) attach to this SAME network
-#  (see ../keycloak/docker-compose.yml and ../monitoring/docker-compose.yml)
+#  (see ../middleware-keycloak-tp/docker-compose.yml and ../middleware-monitoring-tp/docker-compose.yml)
 #  and reach the API over the network name `listings-api` (container_name),
 #  so no host.docker.internal trickery is needed.
 #
@@ -17,9 +17,9 @@
 #  additions. The edits are documented in the TP's README (the "specified
 #  content") and sketched in the commented blocks at the bottom:
 #       * Keycloak   -> issuer/JWKS env (Keycloak itself moves to host 8081;
-#                       the API stays on 8080)   (see ../keycloak/README.md "Run")
+#                       the API stays on 8080)   (see ../middleware-keycloak-tp/README.md "Run")
 #       * Monitoring -> app OTEL_* env (logs already shared via LOGGING_FILE_NAME +
-#                       listings-logs volume)            (see ../monitoring/README.md "Run")
+#                       listings-logs volume)            (see ../middleware-monitoring-tp/README.md "Run")
 #
 #  Run (TP1)     : docker compose up -d
 #  Health        : curl -fsS http://localhost:8080/actuator/health
@@ -97,7 +97,7 @@ services:
       LOGGING_FILE_NAME: "/listings-logs/listings.log"
     ports:
       # Host 8080 for every TP (TP1, Keycloak, Monitoring — no collision:
-      # Keycloak moves to host 8081, see ../keycloak/docker-compose.yml).
+      # Keycloak moves to host 8081, see ../middleware-keycloak-tp/docker-compose.yml).
       - "8080:8080"
     volumes:
       - listings-logs:/listings-logs
@@ -132,8 +132,8 @@ services:
 # ------------------------------------------------------------------
 #  OPTIONAL FOLLOW-UP SERVICES (enable ONE at a time, never both)
 #
-#  These services live in ../keycloak/docker-compose.yml and
-#  ../monitoring/docker-compose.yml and attach to the `middleware`
+#  These services live in ../middleware-keycloak-tp/docker-compose.yml and
+#  ../middleware-monitoring-tp/docker-compose.yml and attach to the `middleware`
 #  network created above. You do NOT add them here and you do NOT change
 #  the API's port (host 8080 for every TP). The only per-TP change to THIS
 #  service is the env variables, documented next and in each TP's README:
@@ -141,21 +141,21 @@ services:
 #  --- TP2 (Keycloak) — in `listings-api` above, add to `environment`:
 #        SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: "http://localhost:8081/realms/listings"
 #        SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: "http://keycloak:8080/realms/listings/protocol/openid-connect/certs"
-#      (Keycloak is on host 8081, see ../keycloak/README.md "Run".)
+#      (Keycloak is on host 8081, see ../middleware-keycloak-tp/README.md "Run".)
 #
 #  --- TP (Monitoring) — in `listings-api` above, the LOGGING_FILE_NAME env
 #        and the listings-logs volume already exist; add the four OTEL_* env
 #        variables (OTLP over HTTP to `otel-collector:4318`, see
-#        ../monitoring/README.md "Run" §0). No port change (host 8080).
+#        ../middleware-monitoring-tp/README.md "Run" §0). No port change (host 8080).
 #
 #  --- TP (IA) — bonus Step 5 only: in `listings-api` above, add to `environment`:
 #        GEMINI_API_KEY: ${GEMINI_API_KEY:-}   # forwarded from your shell, never stored here
-#      (see ../IA/README.md "Run" §0).
+#      (see ../middleware-ia-tp/README.md "Run" §0).
 #
 #  --- TP (Messaging) — in `listings-api` above, add to `environment`:
 #        RABBITMQ_HOST: "rabbitmq"          # the broker, by NETWORK NAME (from inside the container)
 #        RABBITMQ_PORT: "5672"              # the broker's INTERNAL AMQP port (NOT the host 5673)
 #      (host 8080 stays; the broker is on host 5673 AMQP + 15673 mgmt — see
-#      ../messaging/README.md "Run" §0 for the full edit including the
+#      ../middleware-messaging-tp/README.md "Run" §0 for the full edit including the
 #      `spring-boot-starter-amqp` dependency and the `spring.rabbitmq` block.)
 # ------------------------------------------------------------------
